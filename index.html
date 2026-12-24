@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comparación de Varianzas · Consultora Electoral (Joaquín)</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- ENCABEZADO EDITORIAL DE CONSULTORA ELECTORAL -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="brand-badge">
+          <span class="live-dot"></span>
+          <span>Consultora Electoral · Laboratorio de Estadística</span>
+        </div>
+        <div class="census-pill">Censo: <strong>N = 100 000</strong> (50 000 A · 50 000 B) · Escala 0 a 10</div>
+      </div>
+
+      <h1>Comparación de Dos Varianzas Poblacionales (\(\sigma_A^2 / \sigma_B^2\))</h1>
+      <p class="subtitle">
+        Extraemos dos muestras aleatorias <strong>independientes</strong> de puntuaciones (0 a 10) para comparar la variabilidad del <strong class="c1-txt">Candidato A (\(\sigma_A^2\))</strong> frente al <strong class="c2-txt">Candidato B (\(\sigma_B^2\))</strong> mediante la distribución <strong>\(F\) de Fisher</strong>.
+      </p>
+
+      <nav class="tabs-nav" role="tablist" aria-label="Vistas del laboratorio de varianzas">
+        <button class="tab-btn active" data-tab="sim" role="tab" aria-selected="true">
+          📊 1. Simulador (Cociente F y IC)
+        </button>
+        <button class="tab-btn" data-tab="fdist" role="tab" aria-selected="false">
+          📈 2. Distribución F y Zoom de Cola
+        </button>
+        <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
+          ⚖️ 3. Interpretación del 1 y Teoría
+        </button>
+        <button class="tab-btn" data-tab="calc" role="tab" aria-selected="false">
+          🎯 4. Ejercicio de Clase (n = 11)
+        </button>
+        <button class="tab-btn" data-tab="pop" role="tab" aria-selected="false">
+          🏛️ 5. Población Real (A vs B)
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==========================================
+         VISTA 1: SIMULADOR DE DOS MUESTRAS INDEPENDIENTES
+         ========================================== -->
+    <section id="view-sim" class="view active">
+      <!-- MARCADOR SUPERIOR -->
+      <div class="scoreboard" aria-live="polite">
+        <div class="score-card score-hits">
+          <div class="score-label">Aciertos del IC (1 = \(\rho\) real dentro)</div>
+          <div class="score-main">
+            <strong id="kpi-ratio">0 / 0</strong>
+            <span class="score-tag" id="kpi-hits-detail">Sin muestras</span>
+          </div>
+        </div>
+
+        <div class="score-card score-coverage">
+          <div class="score-pct-top">
+            <div class="score-label">Cobertura empírica</div>
+            <span class="score-target" id="kpi-target-label">Confianza: 95 %</span>
+          </div>
+          <div class="score-main">
+            <strong id="kpi-pct">— %</strong>
+            <span class="score-error-pill" id="kpi-misses">Fuera (0): 0</span>
+          </div>
+          <div class="coverage-bar-track">
+            <div class="coverage-bar-fill" id="kpi-bar-fill" style="width: 0%;"></div>
+            <div class="coverage-target-tick" id="kpi-target-tick" style="left: 95%;" title="Nivel de confianza teórico"></div>
+          </div>
+        </div>
+
+        <div class="score-card score-prop" id="rho-status-card">
+          <div class="score-label">Cociente real (\(\rho = \sigma_A^2 / \sigma_B^2\))</div>
+          <div class="score-main">
+            <strong id="kpi-rho">🔒 Oculto</strong>
+            <span class="score-tag" id="kpi-rho-sub">Extrae una muestra primero</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DE CONTROLES -->
+      <div class="control-bar">
+        <div class="control-row-left">
+          <div class="control-group">
+            <span class="ctrl-label">Confianza / \(\alpha\):</span>
+            <div class="pill-group" id="conf-pills">
+              <button type="button" class="pill-btn" data-conf="0.90">90 % (α=0,10)</button>
+              <button type="button" class="pill-btn active" data-conf="0.95">95 % (α=0,05)</button>
+              <button type="button" class="pill-btn" data-conf="0.99">99 % (α=0,01)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">Contraste / IC:</span>
+            <div class="pill-group" id="tail-pills">
+              <button type="button" class="pill-btn active" data-tail="two">Bilateral (\(\sigma_A^2 \neq \sigma_B^2\))</button>
+              <button type="button" class="pill-btn" data-tail="right">Cola der. (\(\sigma_A^2 > \sigma_B^2\))</button>
+              <button type="button" class="pill-btn" data-tail="left">Cola izq. (\(\sigma_A^2 < \sigma_B^2\))</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label"><em>n</em><sub>A</sub> =</span>
+            <input type="number" id="input-n1" class="input-n-num" min="4" max="500" step="1" value="11" aria-label="Tamaño muestra Candidato A">
+            <span class="ctrl-label"><em>n</em><sub>B</sub> =</span>
+            <input type="number" id="input-n2" class="input-n-num" min="4" max="500" step="1" value="11" aria-label="Tamaño muestra Candidato B">
+            <div class="pill-group" id="n-quick-pills">
+              <button type="button" class="pill-btn active" data-npill="11">11 (clase)</button>
+              <button type="button" class="pill-btn" data-npill="20">20</button>
+              <button type="button" class="pill-btn" data-npill="35">35</button>
+              <button type="button" class="pill-btn" data-npill="60">60</button>
+              <button type="button" class="pill-btn" data-npill="120">120</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-actions">
+          <button type="button" class="btn btn-step1" id="btn-draw">
+            🗳️ 1. Muestrear (11 y 11)
+          </button>
+          <button type="button" class="btn btn-step2" id="btn-verify" disabled>
+            🔍 2. Verificar \(\rho\) real
+          </button>
+          <button type="button" class="btn btn-fast" id="btn-quick-one" title="Muestrea y verifica al instante">
+            ⚡ +1 Muestra
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-five" title="Simular 5 muestras secuencialmente">
+            +5
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-twenty" title="Simular 20 muestras secuencialmente">
+            +20
+          </button>
+          <div class="scenario-controls">
+            <select id="select-scenario" class="scenario-select" aria-label="Escenario poblacional">
+              <option value="polarized">Escenario: A más variable (polarizado)</option>
+              <option value="equal">Escenario: Varianzas iguales (H₀ cierta)</option>
+              <option value="random">Escenario: Aleatorio 🔒</option>
+            </select>
+            <button type="button" class="btn btn-reset" id="btn-new-pop" title="Generar nuevo censo con varianzas ocultas">
+              🔄 Nuevo censo 🔒
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETA PRINCIPAL: INTERVALO Y CONTRASTE ACTUAL -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="current-sample-title">Ficha de la Muestra Comparativa de Varianzas</h2>
+            <p class="card-sub" id="current-sample-status">Extrae dos muestras aleatorias independientes para estimar \(s_A^2 / s_B^2\), contrastar \(H_0\) y construir el intervalo de confianza.</p>
+          </div>
+          <div class="header-tools">
+            <div id="test-badge" class="tie-pill hidden"></div>
+            <div id="verdict-badge" class="verdict-badge hidden"></div>
+            <button type="button" class="chip-toggle" id="btn-scale-mode">
+              📏 Escala lineal
+            </button>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-current-ci" viewBox="0 0 860 220" role="img" aria-label="Intervalo de confianza actual para el cociente de varianzas"></svg>
+        </div>
+
+        <!-- CONCLUSIÓN TIPO CONSULTORA -->
+        <div class="conclusion-box" id="conclusion-box">
+          <span class="conclusion-icon">📋</span>
+          <div id="conclusion-text">
+            Aún no se ha extraído ninguna muestra. Pulsa <strong>«1. Muestrear»</strong> para seleccionar votantes de A y B y medir si sus opiniones presentan distinta variabilidad.
+          </div>
+        </div>
+
+        <!-- ESTADÍSTICOS CLAVE -->
+        <div class="mini-stats" id="sample-stats-strip">
+          <div class="mini-stat mini-stat-c1">
+            <div class="mini-label">Candidato A (\(s_A^2\) · \(s_A\))</div>
+            <strong id="st-v1">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-c2">
+            <div class="mini-label">Candidato B (\(s_B^2\) · \(s_B\))</div>
+            <strong id="st-v2">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Cociente \(F_{\text{obs}} = s_A^2/s_B^2\)</div>
+            <strong id="st-fobs">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Diferencia \(s_A^2 - s_B^2\)</div>
+            <strong id="st-vdiff">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Valor-\(p\) · g.l. (\(\nu_1,\nu_2\))</div>
+            <strong id="st-pval">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-ci">
+            <div class="mini-label">IC para \(\sigma_A^2 / \sigma_B^2\)</div>
+            <strong id="st-ci">—</strong>
+          </div>
+        </div>
+
+        <!-- FÓRMULAS PASO A PASO CON KATEX -->
+        <details class="formula-drawer" open>
+          <summary>📐 Fórmulas y cálculo paso a paso (Distribución \(F\) de Fisher)</summary>
+          <div class="formula-content">
+            <div class="formula-grid">
+              <div class="formula-item">
+                <div class="formula-label">1. Varianzas muestrales</div>
+                <div class="formula-math">\[s_i^2 = \frac{1}{n_i - 1}\sum_{k=1}^{n_i}(x_{ik}-\bar{x}_i)^2\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label">2. Estadístico \(F\) y grados de libertad</div>
+                <div class="formula-math">\[F_{\text{obs}} = \frac{s_A^2}{s_B^2} \;\sim\; F_{\nu_1,\nu_2},\quad \nu_i = n_i - 1\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label" id="formula-interval-label">3. Intervalo de confianza (Bilateral)</div>
+                <div class="formula-math" id="formula-interval-math">\[\left[\frac{s_A^2/s_B^2}{F_{1-\alpha/2;\,\nu_1,\nu_2}},\;\frac{s_A^2}{s_B^2}\cdot F_{1-\alpha/2;\,\nu_2,\nu_1}\right]\]</div>
+              </div>
+            </div>
+            <div class="formula-substituted" id="formula-substituted-text">
+              Extrae una muestra para ver la sustitución numérica exacta.
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- DOS COLUMNAS: HISTORIAL + MUESTRAS -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Historial de Muestras (1 = Acierto · 0 = Fuera)</h2>
+              <p class="card-sub" id="history-reject-summary">Rechazos de \(H_0\): 0 / 0</p>
+            </div>
+            <button type="button" class="chip-toggle" id="btn-clear-history">Limpiar</button>
+          </div>
+
+          <div class="svg-wrap history-svg-wrap" id="history-container">
+            <svg id="svg-history" viewBox="0 0 500 220" role="img" aria-label="Historial de intervalos de confianza para cociente de varianzas"></svg>
+          </div>
+
+          <div class="legend-inline">
+            <span><i class="dot dot-hit"></i> <strong>1:</strong> contiene \(\rho\) real</span>
+            <span><i class="dot dot-miss"></i> <strong>0:</strong> fuera</span>
+            <span><i class="dot dot-ref1"></i> <strong>1:</strong> igualdad (\(\sigma_A^2=\sigma_B^2\))</span>
+            <span class="hint-click">💡 Clic en cualquier fila</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="voters-title">Dos Muestras Independientes (Notas 0–10)</h2>
+            <span class="scale-pill" id="voters-tally-pill">Dispersión A vs B</span>
+          </div>
+
+          <div class="svg-wrap mini-strip-svg-wrap">
+            <svg id="svg-sample-spread" viewBox="0 0 520 118" role="img" aria-label="Comparación visual de dispersión de las dos muestras"></svg>
+          </div>
+
+          <div class="dual-voters-wrap" id="dual-voters-wrap">
+            <div class="empty-state">Sin votantes muestreados aún</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 2: DISTRIBUCIÓN F DE FISHER Y AMPLIACIÓN DE COLA
+         ========================================== -->
+    <section id="view-fdist" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Distribución \(F\) de Fisher-Snedecor y Ampliación de la Cola</h2>
+            <p class="card-sub">Bajo \(H_0: \sigma_A^2 = \sigma_B^2\), el cociente \(F = s_A^2/s_B^2\) sigue una distribución \(F(\nu_1, \nu_2)\) asimétrica positiva.</p>
+          </div>
+        </div>
+
+        <div class="bell-controls">
+          <div class="control-group">
+            <span class="ctrl-label">Significación \(\alpha\):</span>
+            <div class="pill-group" id="f-alpha-pills">
+              <button type="button" class="pill-btn" data-falpha="0.10">10 % (IC 90 %)</button>
+              <button type="button" class="pill-btn active" data-falpha="0.05">5 % (IC 95 %)</button>
+              <button type="button" class="pill-btn" data-falpha="0.01">1 % (IC 99 %)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">Contraste:</span>
+            <div class="pill-group" id="f-tail-pills">
+              <button type="button" class="pill-btn active" data-ftail="two">Bilateral</button>
+              <button type="button" class="pill-btn" data-ftail="right">Cola derecha</button>
+              <button type="button" class="pill-btn" data-ftail="left">Cola izquierda</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">\(\nu_1=\)</span>
+            <input type="number" id="in-f-d1" class="input-n-num" min="1" max="500" value="10">
+            <span class="ctrl-label">\(\nu_2=\)</span>
+            <input type="number" id="in-f-d2" class="input-n-num" min="1" max="500" value="10">
+          </div>
+
+          <label class="check-pill">
+            <input type="checkbox" id="chk-show-sample-f" checked>
+            <span>📍 Ubicar \(F_{\text{obs}}\) actual</span>
+          </label>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-fdist" viewBox="0 0 860 300" role="img" aria-label="Curva de distribución F de Fisher"></svg>
+        </div>
+
+        <div class="svg-wrap" style="margin-top: 0.75rem;">
+          <svg id="svg-fdist-zoom" viewBox="0 0 860 195" role="img" aria-label="Ampliación de la cola crítica de la distribución F"></svg>
+        </div>
+
+        <div class="visual-cards-3">
+          <div class="vcard vcard-green">
+            <div class="vcard-badge">Zona de no rechazo</div>
+            <h3 id="fvc-norej-title">1 − α = 95 %</h3>
+            <p id="fvc-norej-desc">Intervalo donde \(F_{\text{obs}}\) es compatible con varianzas iguales</p>
+          </div>
+
+          <div class="vcard vcard-red">
+            <div class="vcard-badge">Región de rechazo</div>
+            <h3 id="fvc-rej-title">α = 5 %</h3>
+            <p id="fvc-rej-desc">Valores críticos que marcan evidencia contra \(H_0\)</p>
+          </div>
+
+          <div class="vcard vcard-teal">
+            <div class="vcard-badge">Estadístico y valor-p</div>
+            <h3 id="fvc-obs-title">Sin muestra activa</h3>
+            <p id="fvc-obs-desc">Extrae una muestra en la Pestaña 1 o prueba el caso de clase</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 3: INTERPRETACIÓN DEL 1 Y TEORÍA
+         ========================================== -->
+    <section id="view-guide" class="view">
+      <div class="two-col tie-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. ¿Cómo interpretar el IC de \(\sigma_A^2 / \sigma_B^2\)?</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="case-card case-pos">
+              <div class="case-head">
+                <span class="case-badge badge-c1">&gt;1</span>
+                <div>
+                  <strong>Todo el intervalo supera 1 (\(L_{\text{inf}} > 1\))</strong>
+                  <small>El 1 queda a la izquierda del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia al \((1-\alpha)\) de confianza de que las opiniones sobre el <strong>Candidato A tienen mayor variabilidad (\(\sigma_A^2 > \sigma_B^2\))</strong>.</p>
+            </div>
+
+            <div class="case-card case-tie">
+              <div class="case-head">
+                <span class="case-badge badge-tie">1</span>
+                <div>
+                  <strong>El 1 está dentro del intervalo (\(L_{\text{inf}} \le 1 \le L_{\text{sup}}\))</strong>
+                  <small>Equivalente a no rechazar \(H_0: \sigma_A^2 = \sigma_B^2\)</small>
+                </div>
+              </div>
+              <p><strong>⚖️ Variabilidades compatibles:</strong> aunque \(s_A^2\) y \(s_B^2\) difieran en la muestra, la diferencia puede deberse al azar del muestreo.</p>
+            </div>
+
+            <div class="case-card case-neg">
+              <div class="case-head">
+                <span class="case-badge badge-c2">&lt;1</span>
+                <div>
+                  <strong>Todo el intervalo es menor que 1 (\(L_{\text{sup}} < 1\))</strong>
+                  <small>El 1 queda a la derecha del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia al \((1-\alpha)\) de confianza de que las opiniones sobre el <strong>Candidato B tienen mayor variabilidad (\(\sigma_B^2 > \sigma_A^2\))</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>2. ¿Por qué cociente \(F\) y no resta \(s_A^2 - s_B^2\)?</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="rule-callout">
+              <strong>1) La distribución exacta es para el cociente:</strong><br>
+              Para muestras normales independientes, cada varianza muestral sigue una \(\chi^2\) escalada. Al dividir dos \(\chi^2\) independientes entre sus grados de libertad obtenemos exactamente la distribución \(F\) de Fisher:
+              <div class="rule-math">\[F = \frac{s_A^2 / \sigma_A^2}{s_B^2 / \sigma_B^2} \sim F_{\nu_1,\nu_2}\]</div>
+            </div>
+
+            <div class="rule-callout callout-teal">
+              <strong>2) Propiedad recíproca para el extremo inferior:</strong><br>
+              Como la distribución \(F\) no es simétrica, el cuantil inferior cumple:
+              <div class="rule-math">\[F_{\alpha/2;\,\nu_1,\nu_2} = \frac{1}{F_{1-\alpha/2;\,\nu_2,\nu_1}}\]</div>
+              Por eso el intervalo bilateral multiplica por \(F_{1-\alpha/2;\,\nu_2,\nu_1}\) en el extremo superior y divide entre \(F_{1-\alpha/2;\,\nu_1,\nu_2}\) en el inferior.
+            </div>
+
+            <div class="svg-wrap">
+              <svg id="svg-three-cases" viewBox="0 0 540 190" role="img" aria-label="Esquema visual de los tres casos alrededor de 1"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 4: EJERCICIO DE CLASE / CALCULADORA F
+         ========================================== -->
+    <section id="view-calc" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Calculadora Interactiva · Ejercicio de Clase (2026-12-24)</h2>
+            <p class="card-sub">Precargada con los datos del apunte: \(n_A=11, s_A=2\) y \(n_B=11, s_B=1\) (\(\alpha=5\,\%\), cola derecha). Modifica cualquier valor para comprobar otros ejercicios.</p>
+          </div>
+          <div class="header-tools">
+            <button type="button" class="chip-toggle" id="btn-reset-class-ex">↺ Restaurar ejercicio de clase</button>
+          </div>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-field">
+            <label class="mini-label" for="calc-n1">Tamaño \(n_A\)</label>
+            <input type="number" id="calc-n1" class="size-num" min="2" max="500" step="1" value="11">
+          </div>
+          <div class="calc-field">
+            <label class="mini-label" for="calc-s1">Desviación \(s_A\)</label>
+            <input type="number" id="calc-s1" class="size-num" min="0.01" max="50" step="0.1" value="2">
+          </div>
+          <div class="calc-field">
+            <label class="mini-label" for="calc-n2">Tamaño \(n_B\)</label>
+            <input type="number" id="calc-n2" class="size-num" min="2" max="500" step="1" value="11">
+          </div>
+          <div class="calc-field">
+            <label class="mini-label" for="calc-s2">Desviación \(s_B\)</label>
+            <input type="number" id="calc-s2" class="size-num" min="0.01" max="50" step="0.1" value="1">
+          </div>
+          <div class="calc-field">
+            <label class="mini-label" for="calc-alpha">Significación \(\alpha\)</label>
+            <select id="calc-alpha" class="scenario-select">
+              <option value="0.10">0,10 (10 %)</option>
+              <option value="0.05" selected>0,05 (5 %)</option>
+              <option value="0.01">0,01 (1 %)</option>
+            </select>
+          </div>
+          <div class="calc-field">
+            <label class="mini-label" for="calc-tail">Hipótesis \(H_1\)</label>
+            <select id="calc-tail" class="scenario-select">
+              <option value="right" selected>Cola derecha (σA² &gt; σB²)</option>
+              <option value="two">Bilateral (σA² ≠ σB²)</option>
+              <option value="left">Cola izquierda (σA² &lt; σB²)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="size-equation-box" id="calc-result-box"></div>
+
+        <div class="svg-wrap">
+          <svg id="svg-calc-f" viewBox="0 0 860 255" role="img" aria-label="Gráfica F del ejercicio de clase"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: POBLACIÓN REAL (AMBOS CANDIDATOS)
+         ========================================== -->
+    <section id="view-pop" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Población Real: Distribución de Puntuaciones (0 a 10)</h2>
+            <p class="card-sub">Las varianzas reales (\(\sigma_A^2, \sigma_B^2\)) y su cociente (\(\rho = \sigma_A^2/\sigma_B^2\)) permanecen ocultos hasta verificar la primera muestra.</p>
+          </div>
+          <div class="pop-badges">
+            <span class="scale-pill">50 000 A · 50 000 B</span>
+            <span class="scale-pill" id="pop-rho-badge">ρ real: 🔒 Oculto</span>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-population" viewBox="0 0 860 320" role="img" aria-label="Distribución real de puntuaciones de los candidatos A y B"></svg>
+        </div>
+
+        <div class="legend-inline">
+          <span><i class="dot dot-c1"></i> Candidato A (\(\sigma_A^2\))</span>
+          <span><i class="dot dot-c2"></i> Candidato B (\(\sigma_B^2\))</span>
+          <span><i class="dot dot-sample"></i> Muestra actual (\(s_A^2, s_B^2\))</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
